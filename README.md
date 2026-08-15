@@ -45,7 +45,7 @@ cd ../content
 node ../scaffold/src/cli.ts pack kalan
 
 # 指定目标目录
-node src/cli.ts pack kalan --target E:/workspace/proj/agentwork/content
+node src/cli.ts pack kalan --target ../content
 ```
 
 生成的骨架本身即通过 `validate pack`。
@@ -56,7 +56,7 @@ node src/cli.ts pack kalan --target E:/workspace/proj/agentwork/content
 node src/cli.ts validate pack <path>
 ```
 
-按 `content-format.md` 校验：
+按 `docs/content-format.md` 校验：
 
 1. **目录结构**：`pack.yaml` + `source/` 必备；顶层只允许 `pack.yaml / source / compiled / reviewed / candidates`；`source/` 下只允许 `world / regions / factions / scenes / characters / rules / styles`，不允许散放文件。
 2. **pack.yaml**：字段与内置 schema（`schemas/pack.yaml.json`）一致；`namespace` 与目录名一致且匹配 `^[a-z][a-z0-9-]{1,31}$`。
@@ -68,7 +68,7 @@ node src/cli.ts validate pack <path>
 示例：
 
 ```bash
-node src/cli.ts validate pack E:/workspace/proj/agentwork/content/packs/kalan
+node src/cli.ts validate pack ../content/packs/kalan
 ```
 
 ### 3. 帮助
@@ -88,6 +88,37 @@ node src/cli.ts --help
 | `pack.yaml.json` | 包清单 |
 | `world.json` / `region.json` / `faction.json` / `scene.json` / `character.json` | 文字类 source 文档 |
 | `rule-data.json` / `style-profile.json` | 纯 YAML 数据文档 |
+
+## 仓库分区
+
+| 路径 | 职责 |
+|---|---|
+| `src/cli.ts` | CLI 入口：命令分派、帮助、直接运行判断 |
+| `src/commands/pack.ts` | `pack <namespace>` 参数解析与生成 |
+| `src/commands/validate-pack.ts` | `validate pack <path>` 命令封装 |
+| `src/core/constants.ts` | namespace/id 规则、目录→type 映射 |
+| `src/core/forbidden.ts` | 禁止内容扫描（脚本/绝对路径/外部 include） |
+| `src/core/repo.ts` | 仓库内路径解析 |
+| `src/core/schema.ts` | ajv 加载与校验 |
+| `src/core/yaml.ts` | front-matter 拆分、UTF-8 读取 |
+| `src/validate/pack.ts` | 内容包校验器（可编程调用） |
+| `schemas/` | 内置 JSON Schema（8 个） |
+| `templates/pack/` | pack 骨架模板（{{namespace}}/{{today}} 占位符） |
+| `tests/` | vitest 测试 |
+
+## 内容包分类速览
+
+| source 目录 | type | 文件格式 | 说明 |
+|---|---|---|---|
+| `world/` | `world` | Markdown + front-matter | 世界总览 |
+| `regions/` | `region` | Markdown + front-matter | 区域 |
+| `factions/` | `faction` | Markdown + front-matter | 势力 |
+| `scenes/` | `scene` | Markdown + front-matter | 场景 |
+| `characters/` | `character` | Markdown + front-matter | 角色 |
+| `rules/` | `rule-data` | 纯 YAML | 规则数据 |
+| `styles/` | `style-profile` | 纯 YAML | 文风配置 |
+
+字段、front-matter 与 schema 以 `docs/content-format.md` 为唯一权威。
 
 ## 测试
 

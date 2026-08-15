@@ -1,6 +1,6 @@
 /**
  * agentwork-plugin-scaffold CLI 入口（第一版：pack / validate pack）。
- * 设计规格见 planning 仓库 scaffold-design.md；校验规则见 content-format.md。
+ * 设计规格见 docs/scaffold-design.md；校验规则见 docs/content-format.md。
  *
  * 直接运行（Node >= 22.18 自带 type stripping）：
  *   node src/cli.ts pack <namespace> [--target <dir>] [--force]

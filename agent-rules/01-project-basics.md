@@ -24,6 +24,34 @@ templates/pack/            # pack 骨架模板
 tests/                     # vitest 测试
 ```
 
+## 仓库分区
+
+| 路径 | 职责 |
+|---|---|
+| `src/cli.ts` | CLI 入口：命令分派、帮助、直接运行判断 |
+| `src/commands/` | `pack` / `validate-pack` 命令实现 |
+| `src/core/constants.ts` | namespace/id 规则、目录→type 映射 |
+| `src/core/forbidden.ts` | 禁止内容扫描 |
+| `src/core/repo.ts` | 仓库内路径解析 |
+| `src/core/schema.ts` | ajv 加载与校验 |
+| `src/core/yaml.ts` | front-matter 拆分、UTF-8 读取 |
+| `src/validate/pack.ts` | 内容包校验器（可编程调用） |
+| `schemas/` | 内置 JSON Schema（8 个） |
+| `templates/pack/` | pack 骨架模板 |
+| `tests/` | vitest 测试 |
+
+## 内容包 source 分类
+
+| source 目录 | type | 文件格式 |
+|---|---|---|
+| `world/` | `world` | Markdown + front-matter |
+| `regions/` | `region` | Markdown + front-matter |
+| `factions/` | `faction` | Markdown + front-matter |
+| `scenes/` | `scene` | Markdown + front-matter |
+| `characters/` | `character` | Markdown + front-matter |
+| `rules/` | `rule-data` | 纯 YAML |
+| `styles/` | `style-profile` | 纯 YAML |
+
 ## 本仓库必读文档
 
 本仓库必读文档：README.md、docs/scaffold-design.md、docs/content-format.md、agent-rules/ 四个文件。

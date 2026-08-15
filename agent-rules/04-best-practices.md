@@ -3,14 +3,23 @@ alwaysApply: true
 ---
 # 最佳实践与边界
 
-## 边界
+## 边界与开发规范
+
+### 边界
 
 - 不 import DSH 内部模块，不依赖 worldforge。
-- 依赖保持 `ajv + yaml + vitest + typescript`，不引入额外重量级框架。
 - 不发布 npm，不生成 CI 配置。
 - 不在模板或测试 fixture 中内置任何世界内容。
 - 生成的内容包是纯数据：不包含可执行代码、脚本、绝对路径、外部 include。
 - 生成的 pack 骨架必须能立即通过 `validate pack`。
+
+### 开发规范
+
+- 不硬编码机器绝对路径；默认 fixture 用相对路径 `..\content\packs\kalan`，并允许 `KALAN_PACK_PATH` 覆盖。
+- front-matter 拆分与 UTF-8 读取统一走 `src/core/yaml.ts`。
+- 禁止内容扫描独立在 `src/core/forbidden.ts`；新增禁止项时同步反例测试与 `docs/content-format.md`。
+- 依赖保持 `ajv + yaml + vitest + typescript`，不引入额外重量级框架。
+- 文档与代码行为不一致时，先报告，不改代码。
 
 ## 会话流程
 
