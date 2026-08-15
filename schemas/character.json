@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agentwork.local/schemas/character.json",
+  "title": "character source 文档",
+  "description": "角色/固定 NPC 源文档（Markdown 正文 + front-matter），对应 content-format.md 3.3 character",
+  "type": "object",
+  "required": [
+    "id", "type", "schemaVersion", "status", "provenance", "updated",
+    "actorRef", "tier", "templateRef", "scene", "knowledge", "relationships", "state"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*/[a-z0-9-]+$"
+    },
+    "type": { "const": "character" },
+    "schemaVersion": { "const": 1 },
+    "status": { "enum": ["draft", "reviewed", "superseded"] },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["sourceVersion", "exclusions"],
+      "properties": {
+        "sourceVersion": { "type": "string" },
+        "exclusions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "actorRef": { "type": "string" },
+    "tier": { "type": "string" },
+    "templateRef": { "type": "string" },
+    "scene": { "type": "string" },
+    "knowledge": {
+      "type": "object",
+      "required": ["known", "unknown"],
+      "properties": {
+        "known": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "unknown": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "relationships": { "type": "object" },
+    "state": { "type": "object" }
+  }
+}

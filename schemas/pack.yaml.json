@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agentwork.local/schemas/pack.yaml.json",
+  "title": "pack.yaml 包清单",
+  "description": "内容包清单，对应 planning/content-format.md 第二节",
+  "type": "object",
+  "required": ["namespace", "schemaVersion", "name", "description", "reviewStatus", "version", "dependencies", "provenance"],
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "reviewStatus": {
+      "enum": ["draft", "approved"]
+    },
+    "version": {
+      "type": "string"
+    },
+    "dependencies": {
+      "type": "object",
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "contentPacks": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["sourceVersion", "exclusions"],
+      "properties": {
+        "sourceVersion": { "type": "string" },
+        "exclusions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

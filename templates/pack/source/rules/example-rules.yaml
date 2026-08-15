@@ -1,0 +1,8 @@
+id: {{namespace}}/rule/example-rules
+type: rule-data
+schemaVersion: 1
+status: draft
+tags: [{{namespace}}]
+provenance: { sourceVersion: "0.1.0", exclusions: [] }
+updated: {{today}}
+rules: []

@@ -1,0 +1,13 @@
+id: {{namespace}}/style/default-prose
+type: style-profile
+schemaVersion: 1
+status: draft
+tags: [{{namespace}}, prose]
+provenance: { sourceVersion: "0.1.0", exclusions: [] }
+updated: {{today}}
+person: 第三人称
+tense: 过去时
+sentence: 中短句为主
+forbidden: []
+qualityTags: []
+examples: []

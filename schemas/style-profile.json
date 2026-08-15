@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agentwork.local/schemas/style-profile.json",
+  "title": "style-profile source 文档",
+  "description": "文风预设（纯 YAML），对应 content-format.md 3.3 style-profile",
+  "type": "object",
+  "required": ["id", "type", "schemaVersion", "status", "provenance", "updated", "person", "tense", "sentence", "forbidden", "qualityTags", "examples"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*/[a-z0-9-]+$"
+    },
+    "type": { "const": "style-profile" },
+    "schemaVersion": { "const": 1 },
+    "status": { "enum": ["draft", "reviewed", "superseded"] },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["sourceVersion", "exclusions"],
+      "properties": {
+        "sourceVersion": { "type": "string" },
+        "exclusions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "person": { "type": "string" },
+    "tense": { "type": "string" },
+    "sentence": { "type": "string" },
+    "forbidden": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "qualityTags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "examples": { "type": "array" }
+  }
+}

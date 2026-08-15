@@ -4,9 +4,17 @@
   "private": true,
   "type": "module",
   "description": "Scaffold generator for worldforge rule plugins and content packs",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
+    "cli": "node src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "yaml": "^2.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

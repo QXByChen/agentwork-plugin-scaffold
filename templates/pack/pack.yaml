@@ -1,0 +1,12 @@
+namespace: {{namespace}}
+schemaVersion: 1
+name: {{namespace}} 内容包
+description: 待填写：内容包描述（如：经典西幻原创化世界内容包）
+reviewStatus: draft
+version: 0.1.0
+dependencies:
+  plugins: []
+  contentPacks: []
+provenance:
+  sourceVersion: 0.1.0
+  exclusions: []

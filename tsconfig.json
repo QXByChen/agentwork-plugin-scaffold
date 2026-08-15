@@ -6,9 +6,10 @@
     "strict": true,
     "noImplicitAny": true,
     "skipLibCheck": true,
+    "esModuleInterop": true,
     "types": ["node"],
-    "outDir": "lib",
-    "rootDir": "src"
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src", "tests", "vitest.config.ts"]
 }
