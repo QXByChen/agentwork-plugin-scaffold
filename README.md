@@ -125,6 +125,5 @@ tests/                    # vitest 测试
 
 ## 设计文档
 
-- 设计规格：planning 仓库 `scaffold-design.md`
-- 内容格式与 schema：planning 仓库 `content-format.md`
-- M2 任务拆分：planning 仓库 `m2-task-breakdown.md`（会话 C）
+- docs/scaffold-design.md（仓库内设计规格）
+- docs/content-format.md（仓库内内容格式与 schema 权威）
