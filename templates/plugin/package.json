@@ -1,0 +1,20 @@
+{
+  "name": "agentwork-plugin-{{name}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "worldforge 规则插件：{{name}}。规则代码与数据分离，不硬编码世界内容。",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.0.0-rc.7",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}

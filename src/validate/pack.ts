@@ -6,6 +6,7 @@ import type { SourceType } from '../core/constants.ts'
 import { readUtf8, splitFrontMatter } from '../core/yaml.ts'
 import { scanForbidden } from '../core/forbidden.ts'
 import { validateWithSchema } from '../core/schema.ts'
+import { validateReviewedSnapshots } from './reviewed.ts'
 
 export type IssueLevel = 'error' | 'warn'
 
@@ -29,10 +30,16 @@ export function hasErrors(report: PackValidationReport): boolean {
   return report.issues.some((i) => i.level === 'error')
 }
 
+export interface ValidatePackOptions {
+  /** 是否校验 reviewed/ 快照信封（默认 true；compile 重建 compiled 时传 false） */
+  checkReviewed?: boolean
+}
+
 type Push = (level: IssueLevel, scope: string, message: string, file?: string) => void
 
 /** 按 content-format.md 校验一个内容包目录。 */
-export function validatePack(packDir: string): PackValidationReport {
+export function validatePack(packDir: string, options: ValidatePackOptions = {}): PackValidationReport {
+  const checkReviewed = options.checkReviewed !== false
   const issues: ValidationIssue[] = []
   let sourceFileCount = 0
 
@@ -115,7 +122,7 @@ export function validatePack(packDir: string): PackValidationReport {
     }
   }
 
-  // 5. reviewed/ 与 candidates/：禁止内容扫描（快照结构校验在 M2 后启用）
+  // 5. reviewed/ 与 candidates/：禁止内容扫描（快照结构校验见 validateReviewedSnapshots）
   for (const sub of ['reviewed', 'candidates']) {
     const dir = join(packDir, sub)
     if (!existsSync(dir)) {
@@ -129,15 +136,27 @@ export function validatePack(packDir: string): PackValidationReport {
     for (const file of listFiles(dir)) {
       const ext = extname(file).toLowerCase()
       if (!['.md', '.yaml', '.yml', '.json', '.txt'].includes(ext)) continue
+      // reviewed/snapshots/*.json 的禁止内容扫描由 reviewed 信封校验负责，避免重复报告
+      if (checkReviewed && ext === '.json' && file.startsWith(join(packDir, 'reviewed', 'snapshots'))) continue
       let raw: string
       try {
         raw = readUtf8(file)
       } catch {
         continue
       }
-      for (const hit of scanForbidden(raw)) {
+      // 包级 README（reviewed/README.md 等）是说明文档而非 source 内容文档，允许代码块
+      const isReadme = basename(file).startsWith('README') && ext === '.md'
+      for (const hit of scanForbidden(raw, { codeFenceAllowed: isReadme })) {
         push('error', 'forbidden', `命中禁止内容「${hit.pattern.label}」：${truncate(hit.match, 40)}`, relPath(file))
       }
+    }
+  }
+
+  // 6. reviewed/ 快照信封校验（design 第五节第 5 条：reviewStatus: approved + content hash）
+  if (checkReviewed) {
+    const reviewedReport = validateReviewedSnapshots(packDir)
+    for (const issue of reviewedReport.issues) {
+      issues.push({ level: issue.level, scope: `reviewed`, file: issue.file, message: issue.message })
     }
   }
 

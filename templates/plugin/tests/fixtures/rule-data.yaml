@@ -1,0 +1,14 @@
+id: demo/rule/check
+type: rule-data
+schemaVersion: 1
+status: draft
+tags: [demo]
+provenance: { sourceVersion: "0.1.0", exclusions: [] }
+updated: 2026-08-15
+rules:
+  - id: generic-check
+    description: 通用检查示例：target.allow 为 true 时通过
+    appliesTo: [character]
+    constraints:
+      - field: allow
+        allowed: [true]

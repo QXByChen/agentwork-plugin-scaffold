@@ -42,10 +42,16 @@ export interface ForbiddenHit {
   match: string
 }
 
+export interface ScanOptions {
+  /** 允许 Markdown 代码块（用于 README 等包级说明文档，非 source 内容文档） */
+  codeFenceAllowed?: boolean
+}
+
 /** 扫描文本，返回命中的禁止模式（每种模式最多报告一次）。 */
-export function scanForbidden(content: string): ForbiddenHit[] {
+export function scanForbidden(content: string, options: ScanOptions = {}): ForbiddenHit[] {
   const hits: ForbiddenHit[] = []
   for (const pattern of FORBIDDEN_PATTERNS) {
+    if (options.codeFenceAllowed && pattern.id === 'code-fence') continue
     const m = content.match(pattern.re)
     if (m) hits.push({ pattern, match: m[0] })
   }

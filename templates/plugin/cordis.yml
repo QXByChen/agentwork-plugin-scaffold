@@ -1,0 +1,16 @@
+# agentwork-plugin-{{name}} 插件行示例
+#
+# 与 worldforge agent-rp preset 的 rp-runtime 组用法一致：插件行必须位于
+# 携带 isolate realm 的组内（显式声明 realm），否则注册的服务/工具会发布到
+# root realm（进程全局），与其他 preset 冲突。
+# 集成时把下面 rp-runtime 组 config 列表里的插件行合并进 preset 的组配置；
+# 本地开发用 `path` 指向插件目录，发布后用 `name` 引用。
+- id: rp-runtime
+  name: cordis:group
+  group: true
+  isolate:
+    rpRuntime: true
+  config:
+    - id: {{name}}
+      name: agentwork-plugin-{{name}}
+      path: .

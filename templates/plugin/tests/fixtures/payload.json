@@ -1,0 +1,6 @@
+{
+  "ruleDataId": "demo/rule/check",
+  "target": {
+    "allow": true
+  }
+}
