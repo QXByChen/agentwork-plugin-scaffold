@@ -1,0 +1,16 @@
+{
+  "name": "agentwork-plugin-scaffold",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Scaffold generator for worldforge rule plugins and content packs",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
