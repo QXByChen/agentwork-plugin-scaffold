@@ -9,7 +9,7 @@ alwaysApply: true
 
 - 脚手架生成器：生成 worldforge 规则插件仓库模板（`plugin`）与内容包骨架（`pack`），并提供校验工具（`validate pack` / `validate plugin` / `validate reviewed`）与审阅 promote 工具链（`compile` / `promote` / `candidates adopt`）。
 - 不发布 npm，不做图形界面，不生成 CI，不在模板中内置任何世界内容。
-- 审阅四层流转：`source/`（人写）→ `compile` → `compiled/`（机器读，可重建）→ 人工审阅 → `promote` → `reviewed/`（运行时唯一读取，信封带 contentHash 与 reviewStatus: approved）；游戏导出只写 `candidates/<date>/`，经 `candidates adopt` 回到 source。
+- 审阅四层流转：`source/`（人写）→ `compile` → `compiled/`（机器读，可重建；SceneSnapshot 含由 `source/characters/` 生成的 actorProfiles）→ 人工审阅 → `promote` → `reviewed/`（运行时唯一读取，信封带 contentHash 与 reviewStatus: approved）；游戏导出只写 `candidates/<date>/`，经 `candidates adopt` 回到 source。
 
 ## 目录结构
 

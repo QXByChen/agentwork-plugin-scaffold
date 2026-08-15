@@ -56,6 +56,7 @@ alwaysApply: true
 ## compile / promote 规则
 
 - `compile`：先校验 source（复用 validate pack，跳过 reviewed 检查）；失败不写任何 compiled 文件。compiled 是确定性投影（相同 source → 相同字节，幂等可重建）。
+- `compile` 的 actorProfiles（M4-B2）：对 scene `fixedNpcRefs` 中每个 `npcRef`，按 `actorRef` 找到 `source/characters/` 对应文档生成 `ActorCognitionProfile`（`identity{name, role, publicDescription}`、`cognition{knowledge, goals, relationships, privateState, publicState, secrets}`；`publicState` 缺省编译为 `state`）。`identity` / `goals` / `privateState` / `secrets` 任一缺失 → 不生成该 profile，warn 列出缺失字段清单（内容作者补充 front-matter 后重新 compile，**禁止用正文猜测填充**）；`npcRef` 无对应 character 文档 → warn。character 审定档案字段为**可选**（缺失不影响 validate pack），定义见 `docs/content-format.md` 3.3。
 - `promote`：compiled 场景快照必须通过形状校验（sceneId 派生一致、namespace 一致、provenance 完整）；置 `reviewStatus: approved` 后生成信封；默认拒绝覆盖已存在审定快照，`--force` 才覆盖。
 - 人工审阅发生在 compiled → reviewed 之间：compiled 可由 source 重建（不提交），reviewed 是带 hash 封装的审定内容（提交）。
 

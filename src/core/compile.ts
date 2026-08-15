@@ -1,6 +1,7 @@
 /**
  * compile：source → compiled 确定性重建。
- * 按 docs/content-format.md 第四节：scene → SceneSnapshot JSON、
+ * 按 docs/content-format.md 第四节：scene → SceneSnapshot JSON（含
+ * actorProfiles，由 source/characters 按 actor 契约生成）、
  * character → ActorTemplate JSON、rule-data → 规则数据 JSON、
  * style-profile → 文风 JSON；world/region/faction 无机器形态，跳过。
  * 编译是纯函数投影：相同 source 永远得到相同 compiled（可重建、可比较 hash）。
@@ -28,6 +29,12 @@ export function hasCompileErrors(report: CompileReport): boolean {
   return report.issues.some((i) => i.level === 'error')
 }
 
+/** character 源文档索引：actorRef → { data, 相对路径 }。 */
+interface CharacterSource {
+  data: Record<string, unknown>
+  file: string
+}
+
 /** `compile <pack-path>`：校验 source 后重建 compiled/。 */
 export function compilePack(packDir: string): CompileReport {
   const issues: ValidationIssue[] = []
@@ -50,8 +57,23 @@ export function compilePack(packDir: string): CompileReport {
     // pack.yaml 已在 validatePack 中解析过，此处不会失败
   }
 
-  const outputs = new Map<string, unknown>()
   const sourceDir = join(packDir, 'source')
+
+  // 预收集 characters（actorRef → 源文档），供 scene 编译生成 actorProfiles
+  const characters = new Map<string, CharacterSource>()
+  const charactersDir = join(sourceDir, 'characters')
+  if (existsSync(charactersDir) && statSync(charactersDir).isDirectory()) {
+    for (const file of listFiles(charactersDir)) {
+      const ext = extname(file).toLowerCase()
+      if (ext !== '.md' && ext !== '.yaml' && ext !== '.yml') continue
+      const data = parseSourceData(file, ext)
+      if (data === undefined) continue
+      const actorRef = typeof data.actorRef === 'string' ? data.actorRef : undefined
+      if (actorRef) characters.set(actorRef, { data, file: relPath(file) })
+    }
+  }
+
+  const outputs = new Map<string, unknown>()
   for (const typeDir of SOURCE_DIRS) {
     const dir = join(sourceDir, typeDir)
     if (!existsSync(dir) || !statSync(dir).isDirectory()) continue
@@ -69,7 +91,7 @@ export function compilePack(packDir: string): CompileReport {
       if (data === undefined) continue
       let compiled: unknown
       try {
-        compiled = buildCompiled(type, data, namespace)
+        compiled = buildCompiled(type, data, namespace, characters, issues)
       } catch (err) {
         issues.push({ level: 'error', scope: 'compile', file: rel, message: (err as Error).message })
         continue
@@ -126,10 +148,16 @@ function compiledPathFor(type: SourceType, stem: string): string {
   }
 }
 
-function buildCompiled(type: SourceType, data: Record<string, unknown>, namespace: string): unknown {
+function buildCompiled(
+  type: SourceType,
+  data: Record<string, unknown>,
+  namespace: string,
+  characters: Map<string, CharacterSource>,
+  issues: ValidationIssue[],
+): unknown {
   switch (type) {
     case 'scene':
-      return buildSceneSnapshot(data, namespace)
+      return buildSceneSnapshot(data, namespace, characters, issues)
     case 'character':
       return buildActorTemplate(data, namespace)
     case 'rule-data':
@@ -149,8 +177,23 @@ function stringField(data: Record<string, unknown>, field: string): string {
   return v
 }
 
-/** scene → SceneSnapshot（sceneId 由 deriveSceneId 派生，reviewStatus: pending）。 */
-export function buildSceneSnapshot(data: Record<string, unknown>, namespace: string): Record<string, unknown> {
+/**
+ * scene → SceneSnapshot（sceneId 由 deriveSceneId 派生，reviewStatus: pending）。
+ * actorProfiles：对 fixedNpcRefs 中每个 npcRef，找到 source/characters 文档，
+ * 按 actor 契约生成 ActorCognitionProfile；缺少 identity/goals/privateState/
+ * secrets 任一字段时不生成该 profile，并在 issues 中列出缺失字段清单
+ * （由内容作者补充 front-matter 后重新 compile，不得用正文猜测填充）。
+ * @param data - scene front-matter。
+ * @param namespace - pack namespace。
+ * @param characters - character 源文档索引（actorRef → 文档）。
+ * @param issues - 编译报告收集器（追加 warn）。
+ */
+export function buildSceneSnapshot(
+  data: Record<string, unknown>,
+  namespace: string,
+  characters: Map<string, CharacterSource>,
+  issues: ValidationIssue[],
+): Record<string, unknown> {
   const sceneVersion = stringField(data, 'sceneVersion')
   const provenance = data.provenance
   if (typeof provenance !== 'object' || provenance === null || Array.isArray(provenance)) {
@@ -192,6 +235,32 @@ export function buildSceneSnapshot(data: Record<string, unknown>, namespace: str
     if (typeof r.npcRef !== 'string' || r.npcRef.trim() === '') throw new Error('fixedNpcRefs 项缺少 npcRef')
     if (typeof r.seed !== 'string' || r.seed.trim() === '') throw new Error('fixedNpcRefs 项缺少 seed')
   }
+
+  const actorProfiles: Record<string, unknown> = {}
+  for (const item of npcRefs) {
+    const npcRef = (item as Record<string, unknown>).npcRef as string
+    const char = characters.get(npcRef)
+    if (char === undefined) {
+      issues.push({
+        level: 'warn',
+        scope: 'compile',
+        message: `fixedNpcRef ${npcRef} 没有对应的 source/characters 文档，不生成 actorProfile`,
+      })
+      continue
+    }
+    const missing = missingProfileFields(char.data)
+    if (missing.length > 0) {
+      issues.push({
+        level: 'warn',
+        scope: 'compile',
+        file: char.file,
+        message: `缺少 actorProfiles 必需字段（请在 front-matter 补充后重新 compile）：${missing.join(', ')}`,
+      })
+      continue
+    }
+    actorProfiles[npcRef] = buildActorProfile(npcRef, char.data)
+  }
+
   return {
     schemaVersion: '1',
     sceneId: deriveSceneId(namespace, sceneVersion),
@@ -205,6 +274,43 @@ export function buildSceneSnapshot(data: Record<string, unknown>, namespace: str
     baseline,
     populationTemplates,
     fixedNpcRefs: npcRefs,
+    ...(Object.keys(actorProfiles).length > 0 ? { actorProfiles } : {}),
+  }
+}
+
+/** actorProfiles 必需字段：identity（name/role/publicDescription）、goals、privateState、secrets。 */
+function missingProfileFields(d: Record<string, unknown>): string[] {
+  const missing: string[] = []
+  const identity = d.identity
+  if (typeof identity !== 'object' || identity === null || Array.isArray(identity)) {
+    missing.push('identity')
+  } else {
+    const id = identity as Record<string, unknown>
+    for (const f of ['name', 'role']) {
+      if (typeof id[f] !== 'string' || (id[f] as string).trim() === '') missing.push(`identity.${f}`)
+    }
+    if (typeof id.publicDescription !== 'string') missing.push('identity.publicDescription')
+  }
+  if (!Array.isArray(d.goals) || (d.goals as unknown[]).some((g) => typeof g !== 'string')) missing.push('goals')
+  if (typeof d.privateState !== 'object' || d.privateState === null || Array.isArray(d.privateState)) missing.push('privateState')
+  if (!Array.isArray(d.secrets) || (d.secrets as unknown[]).some((s) => typeof s !== 'string')) missing.push('secrets')
+  return missing
+}
+
+/** 按 actor 契约生成 ActorCognitionProfile（publicState 缺省编译为 state）。 */
+function buildActorProfile(npcRef: string, d: Record<string, unknown>): Record<string, unknown> {
+  return {
+    schemaVersion: '1',
+    actorRef: npcRef,
+    identity: d.identity,
+    cognition: {
+      knowledge: d.knowledge,
+      goals: d.goals,
+      relationships: d.relationships,
+      privateState: d.privateState,
+      publicState: d.publicState !== undefined ? d.publicState : d.state,
+      secrets: d.secrets,
+    },
   }
 }
 

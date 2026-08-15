@@ -60,6 +60,26 @@
       "additionalProperties": false
     },
     "relationships": { "type": "object" },
-    "state": { "type": "object" }
+    "state": { "type": "object" },
+    "identity": {
+      "type": "object",
+      "required": ["name", "role", "publicDescription"],
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "publicDescription": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "goals": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "privateState": { "type": "object" },
+    "publicState": { "type": "object" },
+    "secrets": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
   }
 }

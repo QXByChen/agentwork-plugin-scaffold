@@ -180,9 +180,21 @@ knowledge:
   unknown: []
 relationships: {}
 state: {}
+# M4-B2：审定档案结构化字段（compile 生成 SceneSnapshot.actorProfiles 用，可选）
+identity:                       # 公开身份：编译为 actorProfile.identity
+  name: 奥登·灰橡
+  role: 灰橡旅店老板
+  publicDescription: 约五十岁、灰发、左手缺两根手指的旅店老板，说话不多。
+goals:                          # 私人目标：编译为 actorProfile.cognition.goals
+  - 守住旅店，安稳撑过这个冬天
+privateState: {}                # 内部状态：编译为 actorProfile.cognition.privateState
+publicState: {}                 # 公开气质（可选）：编译为 actorProfile.cognition.publicState；缺省编译为 state
+secrets: []                     # 私人秘密：编译为 actorProfile.cognition.secrets
 ---
 # 正文：人物小传、性格、目标、秘密
 ```
+
+> character 审定档案字段说明（M4-B2 新增，均**可选**）：`identity{name, role, publicDescription}`、`goals[]`、`privateState{}`、`publicState{}`、`secrets[]`。compile 对 scene 的 `fixedNpcRefs` 逐个生成 actorProfile；上述字段任一缺失时不生成该 profile，并在编译报告中列出缺失字段清单，由内容作者补充 front-matter 后重新 compile——**禁止用正文文本猜测填充**。`knowledge` / `relationships` / `state` 为原有必填字段：`knowledge` → `cognition.knowledge`、`relationships` → `cognition.relationships`、`state` → `cognition.publicState`（显式 `publicState` 优先）。
 
 **rule-data**（纯 YAML）
 ```yaml
@@ -222,7 +234,7 @@ examples: []
 ## 四、编译与审阅规则
 
 1. `source/` 只允许上述格式；编译脚本逐文件校验 front-matter 与 YAML schema。
-2. `compiled/` 由 source 生成：scene → SceneSnapshot JSON；character → ActorTemplate JSON；rule-data → 规则数据 JSON；style-profile → 文风 JSON。
+2. `compiled/` 由 source 生成：scene → SceneSnapshot JSON（含 `actorProfiles`，M4-B2 起）；character → ActorTemplate JSON；rule-data → 规则数据 JSON；style-profile → 文风 JSON。编译是**确定性投影**：相同 source 永远得到字节一致的 compiled。`actorProfiles` 生成规则：对 scene `fixedNpcRefs` 中每个 `npcRef`，按 `actorRef` 找到 `source/characters/` 对应文档，生成 `ActorCognitionProfile`（`identity` / `cognition{knowledge, goals, relationships, privateState, publicState, secrets}`）；`identity` / `goals` / `privateState` / `secrets` 任一缺失时不生成该 profile，编译报告列出缺失字段清单（由内容作者补充后重新编译，**禁止用正文文本猜测填充**）；`npcRef` 无对应 character 文档时不生成并警告。
 3. `reviewed/` 由 compiled 经人工审阅后生成；运行时只读这里。**快照文件采用信封结构**：外层 `schemaVersion: "1"` + `snapshot`（完整 SceneSnapshot/ActorTemplate 等对象）+ `contentHash`（对 `snapshot` 对象计算，算法与 worldforge `toSceneSnapshotRef` 一致）。`contentHash` 不得放在 `snapshot` 对象内部。**SceneSnapshot 的 `sceneId` 是稳定 id**：M2 单场景内容包下由 `deriveSceneId(namespace, sceneVersion)` 派生（`scene_` + 前 32 位 sha256 十六进制）；source 文档中的可读 `sceneId`/`id` 用于内容管理与内部引用，编译时映射为稳定 `sceneId`。
 4. 提交策略：`source/`、`reviewed/`、`candidates/` 提交；`compiled/` 不提交，可随时由 source 重建。
 5. 回写：游戏导出只写 `candidates/<yyyy-mm-dd>/`；人工 adopt/edit/reject 后更新 source，重新编译出新 reviewed 版本。

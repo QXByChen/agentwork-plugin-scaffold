@@ -19,6 +19,47 @@ function compileErrors(packDir: string): string[] {
   return compilePack(packDir).issues.filter((i) => i.level === 'error').map((e) => `${e.scope} ${e.file ?? ''} ${e.message}`)
 }
 
+/** 读取 kalan 现有（M3 审定）reviewed 快照的 actorProfiles。 */
+function m3ActorProfiles(packDir: string): Record<string, Record<string, unknown>> {
+  const reviewed = JSON.parse(
+    readFileSync(join(packDir, 'reviewed', 'snapshots', 'kalan-scene-border-town-0.1.0.json'), 'utf8'),
+  ) as Record<string, unknown>
+  const snapshot = reviewed.snapshot as Record<string, unknown>
+  return (snapshot.actorProfiles ?? {}) as Record<string, Record<string, unknown>>
+}
+
+/**
+ * 把 M3 审定 actorProfiles 的 identity/goals/privateState/publicState/secrets
+ * 补进对应 character front-matter（模拟会话 C 的内容补齐），返回 M3 profiles。
+ */
+function enrichKalanCharacters(packDir: string): Record<string, Record<string, unknown>> {
+  const profiles = m3ActorProfiles(packDir)
+  for (const [ref, profile] of Object.entries(profiles)) {
+    const name = ref.split('/').pop() as string
+    const identity = profile.identity as Record<string, unknown>
+    const cognition = profile.cognition as Record<string, unknown>
+    const fields = [
+      'identity:',
+      `  name: ${yamlQuote(identity.name)}`,
+      `  role: ${yamlQuote(identity.role)}`,
+      `  publicDescription: ${yamlQuote(identity.publicDescription)}`,
+      'goals:',
+      ...(cognition.goals as string[]).map((g) => `  - ${yamlQuote(g)}`),
+      `privateState: ${JSON.stringify(cognition.privateState)}`,
+      `publicState: ${JSON.stringify(cognition.publicState)}`,
+      'secrets:',
+      ...(cognition.secrets as string[]).map((s) => `  - ${yamlQuote(s)}`),
+    ].join('\n')
+    const file = join(packDir, 'source', 'characters', `${name}.md`)
+    writeFileSync(file, readFileSync(file, 'utf8').replace('\n---\n', `\n${fields}\n---\n`))
+  }
+  return profiles
+}
+
+function yamlQuote(v: unknown): string {
+  return JSON.stringify(String(v))
+}
+
 describe('compile — source → compiled 重建', () => {
   it('kalan 编译成功并生成各形态', () => {
     const pack = copyKalan()
@@ -67,6 +108,84 @@ describe('compile — source → compiled 重建', () => {
     const report = compilePack(pack)
     expect(report.issues.filter((i) => i.level === 'error').length).toBeGreaterThan(0)
     expect(report.written).toEqual([])
+  })
+})
+
+describe('compile — actorProfiles（M4-B2）', () => {
+  it('character 缺审定档案字段时 warn 列出清单且不生成 actorProfiles', () => {
+    const pack = copyKalan()
+    const report = compilePack(pack)
+    const warns = report.issues.filter((i) => i.level === 'warn' && i.message.includes('actorProfiles 必需字段'))
+    // innkeeper 与 blacksmith 均缺 identity/goals/privateState/secrets
+    expect(warns.length).toBeGreaterThanOrEqual(2)
+    expect(warns.some((w) => w.message.includes('identity'))).toBe(true)
+    expect(warns.some((w) => w.message.includes('goals'))).toBe(true)
+    expect(warns.some((w) => w.message.includes('privateState'))).toBe(true)
+    expect(warns.some((w) => w.message.includes('secrets'))).toBe(true)
+    const scene = JSON.parse(readFileSync(join(pack, 'compiled', 'scenes', 'border-town.json'), 'utf8')) as Record<string, unknown>
+    expect(scene.actorProfiles).toBeUndefined()
+  })
+
+  it('补齐字段后 actorProfiles 与 M3 审定快照语义一致（键集/identity/knowledge 等）', () => {
+    const pack = copyKalan()
+    const m3Profiles = enrichKalanCharacters(pack)
+    const report = compilePack(pack)
+    expect(report.issues.filter((i) => i.level === 'error')).toEqual([])
+    const scene = JSON.parse(readFileSync(join(pack, 'compiled', 'scenes', 'border-town.json'), 'utf8')) as Record<string, unknown>
+    expect(scene.actorProfiles).toEqual(m3Profiles)
+    // 键集一致
+    expect(Object.keys(scene.actorProfiles as object).sort()).toEqual(Object.keys(m3Profiles).sort())
+    // 逐 profile 字段语义一致
+    for (const [ref, profile] of Object.entries(m3Profiles)) {
+      const got = (scene.actorProfiles as Record<string, Record<string, unknown>>)[ref]
+      expect(got.identity).toEqual(profile.identity)
+      expect(got.cognition).toEqual(profile.cognition)
+    }
+  })
+
+  it('补齐字段后编译仍幂等（actorProfiles 字节一致）', () => {
+    const pack = copyKalan()
+    enrichKalanCharacters(pack)
+    compilePack(pack)
+    const first = readFileSync(join(pack, 'compiled', 'scenes', 'border-town.json'), 'utf8')
+    compilePack(pack)
+    const second = readFileSync(join(pack, 'compiled', 'scenes', 'border-town.json'), 'utf8')
+    expect(second).toBe(first)
+  })
+
+  it('补齐字段后 promote 重出的 reviewed 快照与 M3 审定快照 actorProfiles 语义一致且 validate reviewed 通过', () => {
+    const pack = copyKalan()
+    const m3Profiles = enrichKalanCharacters(pack)
+    compilePack(pack)
+    const promoted = promotePack(pack, { force: true })
+    expect(promoted.issues.filter((i) => i.level === 'error')).toEqual([])
+    expect(promoted.written).toEqual(['reviewed/snapshots/kalan-scene-border-town-0.1.0.json'])
+    const reEnvelope = JSON.parse(
+      readFileSync(join(pack, 'reviewed', 'snapshots', 'kalan-scene-border-town-0.1.0.json'), 'utf8'),
+    ) as Record<string, unknown>
+    const reSnapshot = reEnvelope.snapshot as Record<string, unknown>
+    expect(reSnapshot.actorProfiles).toEqual(m3Profiles)
+    const report = validateReviewedSnapshots(pack)
+    expect(report.issues.filter((i) => i.level === 'error')).toEqual([])
+  })
+
+  it('fixedNpcRef 无对应 character 文档时 warn 且不生成该 profile', () => {
+    const pack = copyKalan()
+    enrichKalanCharacters(pack)
+    rmSync(join(pack, 'source', 'characters', 'blacksmith.md'))
+    const report = compilePack(pack)
+    expect(report.issues.some((i) => i.level === 'warn' && i.message.includes('没有对应的 source/characters 文档'))).toBe(true)
+    const scene = JSON.parse(readFileSync(join(pack, 'compiled', 'scenes', 'border-town.json'), 'utf8')) as Record<string, unknown>
+    const profiles = scene.actorProfiles as Record<string, unknown>
+    expect(profiles['kalan/character/innkeeper']).toBeDefined()
+    expect(profiles['kalan/character/blacksmith']).toBeUndefined()
+  })
+
+  it('补齐字段后的包通过 validate pack（审定档案字段可选）', () => {
+    const pack = copyKalan()
+    enrichKalanCharacters(pack)
+    const report = validatePack(pack, { checkReviewed: false })
+    expect(report.issues.filter((i) => i.level === 'error')).toEqual([])
   })
 })
 
