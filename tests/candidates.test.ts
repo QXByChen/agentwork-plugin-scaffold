@@ -6,7 +6,7 @@ import { validatePack } from '../src/validate/pack.ts'
 import { copyTree, fixtureKalanPath, makeTempDir } from './helpers.ts'
 
 function copyKalan(): string {
-  const packDir = join(makeTempDir(), 'kalan')
+  const packDir = join(makeTempDir(), 'kalan-test-fixture')
   copyTree(fixtureKalanPath(), packDir)
   return packDir
 }
@@ -20,7 +20,7 @@ function addCandidate(packDir: string, name: string, content: string): string {
 }
 
 const GOOD_CANDIDATE = `---
-id: kalan/character/tavern-hand
+id: kalan-test-fixture/character/tavern-hand
 type: character
 schemaVersion: 1
 status: draft
@@ -30,11 +30,11 @@ provenance:
   exclusions:
     - 'NSFW 与性相关内容：全部排除'
 updated: 2026-08-16
-actorRef: kalan/character/tavern-hand
+actorRef: kalan-test-fixture/character/tavern-hand
 tier: minor
-templateRef: kalan/template/tavern-hand
-scene: kalan/scene/border-town
-knowledge: { known: [kalan/fact/border-town-layout], unknown: [] }
+templateRef: kalan-test-fixture/template/tavern-hand
+scene: kalan-test-fixture/scene/border-town
+knowledge: { known: [kalan-test-fixture/fact/border-town-layout], unknown: [] }
 relationships: {}
 state: { disposition: 勤快 }
 evidence:

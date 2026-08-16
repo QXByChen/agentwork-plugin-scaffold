@@ -56,7 +56,7 @@ node src/cli.ts --help
 | 分类 | 覆盖内容 |
 |---|---|
 | 生成与自校验 | `pack` 生成四层骨架且通过 `validate pack`；`plugin` 生成完整模板且通过 `validate plugin` |
-| 正向 fixture | `validate pack` / `validate reviewed` 对 content 仓库 `packs/kalan` fixture 通过（默认 `..\content\packs\kalan`，可用 `KALAN_PACK_PATH` 覆盖）；`compile` / `promote` / `candidates adopt` 对 kalan 的临时副本通过 |
+| 正向 fixture | `validate pack` / `validate reviewed` 对 content 仓库 `packs/kalan-test-fixture`（测试夹具包）通过（默认 `..\content\packs\kalan-test-fixture`，可用 `KALAN_PACK_PATH` 覆盖）；`compile` / `promote` / `candidates adopt` 对 kalan-test-fixture 的临时副本通过；rule-data `data` 参数表随 `rules` 投影（缺失行为不变、非法 fail-closed） |
 | 反例矩阵 | pack：缺 front-matter、错误 type、脚本片段、绝对路径、外部 include/URL、namespace 不一致、重复 id、文件名与 id 不符、refs 路径、未知目录；reviewed：contentHash 不匹配、reviewStatus 非 approved、provenance 缺失、sceneId 派生不一致、重复 sceneId、actorProfiles 越界；plugin：目录/包名、package.json 字段、cordis.yml realm、DSH 内部 import、世界专名、canonical writer 标识、README 双语、tests 结构；candidates：无 evidence、目录外、target 逃逸、校验失败回滚 |
 | actorProfiles（B2） | 现有 kalan（character 缺审定档案字段）compile 产生 warn 且无 actorProfiles；补齐字段的 kalan 副本 compile 产物 actorProfiles 与 M3 审定快照语义一致（键集/identity/knowledge 等）；promote 后 validate reviewed 通过 |
 | CLI 冒烟 | 真实进程运行 `node src/cli.ts` 全部命令，验证退出码与输出 |
@@ -68,8 +68,8 @@ node src/cli.ts --help
 ```bash
 npm run typecheck
 npm test
-node src/cli.ts validate pack ..\content\packs\kalan
-node src/cli.ts validate reviewed ..\content\packs\kalan
+node src/cli.ts validate pack ..\content\packs\kalan-test-fixture
+node src/cli.ts validate reviewed ..\content\packs\kalan-test-fixture
 ```
 
 - 若需实测 compile/promote/candidates adopt，先把 kalan 拷贝到临时目录再运行。

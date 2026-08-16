@@ -11,9 +11,9 @@ export function makeTempDir(prefix = 'scaffold-test-'): string {
   return mkdtempSync(join(tmpdir(), prefix))
 }
 
-/** kalan fixture 路径，可用环境变量 KALAN_PACK_PATH 覆盖 */
+/** kalan-test-fixture 路径，可用环境变量 KALAN_PACK_PATH 覆盖 */
 export function fixtureKalanPath(): string {
-  return process.env.KALAN_PACK_PATH ?? resolve(repoRoot, '..', 'content', 'packs', 'kalan')
+  return process.env.KALAN_PACK_PATH ?? resolve(repoRoot, '..', 'content', 'packs', 'kalan-test-fixture')
 }
 
 /** 递归拷贝目录 */

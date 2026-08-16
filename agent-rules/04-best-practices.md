@@ -16,7 +16,7 @@ alwaysApply: true
 
 ### 开发规范
 
-- 不硬编码机器绝对路径；默认 fixture 用相对路径 `..\content\packs\kalan`，并允许 `KALAN_PACK_PATH` 覆盖。
+- 不硬编码机器绝对路径；默认 fixture 用相对路径 `..\content\packs\kalan-test-fixture`（测试夹具包，正式 kalan 包在会话 C 完成前没有 reviewed 快照），并允许 `KALAN_PACK_PATH` 覆盖。
 - front-matter 拆分与 UTF-8 读取统一走 `src/core/yaml.ts`。
 - 禁止内容扫描独立在 `src/core/forbidden.ts`；新增禁止项时同步反例测试与 `docs/content-format.md`。
 - contentHash / sceneId 派生算法独立在 `src/core/hash.ts`，必须与 worldforge `computeStateHash` / `deriveSceneId` 保持一致；修改时用 kalan 审定快照实测（hash 重算一致）。

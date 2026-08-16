@@ -55,7 +55,7 @@ describe('CLI 冒烟（node src/cli.ts）', () => {
 
   it('validate pack 对 kalan 通过（exit 0）', async () => {
     const kalan = fixtureKalanPath()
-    if (!existsSync(kalan)) throw new Error(`找不到 kalan fixture：${kalan}`)
+    if (!existsSync(kalan)) throw new Error(`找不到 kalan-test-fixture：${kalan}`)
     const res = await runCli(repoRoot, ['validate', 'pack', kalan])
     expect(res.code).toBe(0)
     expect(res.stdout).toContain('校验结果：通过')
@@ -106,7 +106,7 @@ describe('CLI 冒烟（node src/cli.ts）', () => {
 
 /** 拷贝一份 kalan fixture 到临时目录（CLI 冒烟用）。 */
 function copyKalan(): string {
-  const packDir = join(makeTempDir(), 'kalan')
+  const packDir = join(makeTempDir(), 'kalan-test-fixture')
   copyTree(fixtureKalanPath(), packDir)
   return packDir
 }
@@ -179,17 +179,17 @@ describe('CLI 冒烟（M4 新命令）', () => {
       cand,
       [
         '---',
-        'id: kalan/character/tavern-hand',
+        'id: kalan-test-fixture/character/tavern-hand',
         'type: character',
         'schemaVersion: 1',
         'status: draft',
         'tags: [kalan, npc]',
         'provenance: { sourceVersion: "0.1.0", exclusions: [] }',
         'updated: 2026-08-16',
-        'actorRef: kalan/character/tavern-hand',
+        'actorRef: kalan-test-fixture/character/tavern-hand',
         'tier: minor',
-        'templateRef: kalan/template/tavern-hand',
-        'scene: kalan/scene/border-town',
+        'templateRef: kalan-test-fixture/template/tavern-hand',
+        'scene: kalan-test-fixture/scene/border-town',
         'knowledge: { known: [], unknown: [] }',
         'relationships: {}',
         'state: {}',

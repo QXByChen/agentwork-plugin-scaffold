@@ -338,8 +338,7 @@ export function buildActorTemplate(data: Record<string, unknown>, namespace: str
     },
   }
 }
-
-/** rule-data → 规则数据 JSON。 */
+/** rule-data → 规则数据 JSON（front-matter 字段 + rules + data（如有））。 */
 export function buildRuleData(data: Record<string, unknown>, namespace: string): Record<string, unknown> {
   const provenance = data.provenance
   if (typeof provenance !== 'object' || provenance === null || Array.isArray(provenance)) {
@@ -348,6 +347,13 @@ export function buildRuleData(data: Record<string, unknown>, namespace: string):
   const p = provenance as Record<string, unknown>
   if (!Array.isArray(data.rules)) {
     throw new Error('rules 必须是数组')
+  }
+  const hasData = data.data !== undefined
+  if (hasData) {
+    const d = data.data
+    if (typeof d !== 'object' || d === null || Array.isArray(d)) {
+      throw new Error('data 必须是对象（确定性 YAML 参数表，不得为标量或数组）')
+    }
   }
   return {
     schemaVersion: '1',
@@ -359,6 +365,7 @@ export function buildRuleData(data: Record<string, unknown>, namespace: string):
     },
     updated: stringField(data, 'updated'),
     rules: data.rules,
+    ...(hasData ? { data: data.data } : {}),
   }
 }
 

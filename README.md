@@ -69,7 +69,7 @@ node src/cli.ts validate pack <path>
 示例：
 
 ```bash
-node src/cli.ts validate pack ../content/packs/kalan
+node src/cli.ts validate pack ../content/packs/kalan-test-fixture
 ```
 
 ### 3. 生成插件仓库
@@ -121,12 +121,12 @@ node src/cli.ts validate reviewed <path>
 
 四层流转 `source → compiled → reviewed`：
 
-- **compile**：先整体校验 source（复用 `validate pack`，跳过 reviewed），再确定性重建 `compiled/`——scene → SceneSnapshot JSON（`sceneId` 由 `deriveSceneId(namespace, sceneVersion)` 派生、`reviewStatus: pending`、`actorProfiles` 由 `source/characters/` 按 actor 契约生成）、character → ActorTemplate JSON、rule-data → 规则数据 JSON、style-profile → 文风 JSON；world/region/faction 无机器形态，跳过。相同 source 永远得到相同 compiled（可重建、可比较）。
+- **compile**：先整体校验 source（复用 `validate pack`，跳过 reviewed），再确定性重建 `compiled/`——scene → SceneSnapshot JSON（`sceneId` 由 `deriveSceneId(namespace, sceneVersion)` 派生、`reviewStatus: pending`、`actorProfiles` 由 `source/characters/` 按 actor 契约生成）、character → ActorTemplate JSON、rule-data → 规则数据 JSON（front-matter 字段 + `rules` + `data` 参数表，`data` 存在时原样投影）、style-profile → 文风 JSON；world/region/faction 无机器形态，跳过。相同 source 永远得到相同 compiled（可重建、可比较）。
   - `actorProfiles`：对 scene `fixedNpcRefs` 中每个 `npcRef`，按 `actorRef` 找到 `source/characters/` 对应文档，生成 `ActorCognitionProfile`（`identity{name, role, publicDescription}`、`cognition{knowledge, goals, relationships, privateState, publicState, secrets}`；`publicState` 缺省编译为 `state`）。`identity` / `goals` / `privateState` / `secrets` 任一缺失时不生成该 profile，并在编译报告列出缺失字段清单（内容作者补充 front-matter 后重新 compile，不猜正文）；`npcRef` 无对应 character 文档时警告。character front-matter 的审定档案字段定义见 `docs/content-format.md` 3.3。
 - **promote**：读 `compiled/scenes/*.json`，结构校验（sceneId 派生一致、namespace 一致、provenance 完整、无禁止内容）后置 `reviewStatus: approved`，生成信封 `{ schemaVersion: "1", snapshot, contentHash }` 写入 `reviewed/snapshots/<namespace>-scene-<name>-<version>.json`。`contentHash` 对 snapshot 对象计算（键排序 + sha256，与 worldforge `computeStateHash` 一致），且不得放入 snapshot 内部。默认拒绝覆盖已存在的审定快照（保护已审阅内容），`--force` 才覆盖；`--scene` 只 promote 指定场景。
 - **validate reviewed**：校验 `reviewed/snapshots/*.json` 信封——结构、contentHash 重算、`reviewStatus: approved`、provenance 完整（sourceVersion + exclusions）、sceneId 派生一致、namespace 与 pack.yaml 一致、actorProfiles 结构合法且键 ∈ fixedNpcRefs、sceneId 全包唯一。不满足即 fail closed（与 worldforge 加载器口径一致）。
 
-`compile` / `promote` 会写 `compiled/` 与 `reviewed/`，验收时请对 kalan fixture 的**临时副本**运行（content 仓库只读，不得直接写入）。
+`compile` / `promote` 会写 `compiled/` 与 `reviewed/`，验收时请对 kalan-test-fixture 的**临时副本**运行（content 仓库只读，不得直接写入）。
 
 ### 6. 候选审阅
 
@@ -207,11 +207,11 @@ npm test            # vitest run
 测试覆盖：
 
 - `pack` 生成四层骨架、参数解析、生成结果自校验通过。
-- `validate pack` 对 content 仓库的 `packs/kalan` fixture 通过（可用 `KALAN_PACK_PATH` 环境变量覆盖 fixture 路径），含 reviewed 信封校验。
+- `validate pack` 对 content 仓库的 `packs/kalan-test-fixture`（测试夹具包）通过（默认路径 `../content/packs/kalan-test-fixture`，可用 `KALAN_PACK_PATH` 环境变量覆盖），含 reviewed 信封校验。
 - 故意错误必须失败：缺 front-matter、错误 type、脚本片段（`<script>`/shebang/代码块）、绝对路径、外部 include、外部 URL、namespace 不一致、重复 id、文件名与 id 不符、refs 路径、未知目录。
 - `plugin` 生成完整模板、占位符替换、生成结果通过 `validate plugin` 自校验。
 - `validate plugin` 反例矩阵：目录/包名、package.json 字段、cordis.yml realm、tsconfig/vitest.config 缺失、DSH 内部 import、世界专名（含 `--world-names` 可配置）、canonical writer 标识、README 双语、tests 结构。
-- `compile` 对 kalan fixture 编译成功、场景快照结构（sceneId 派生/pending provenance/populationTemplates 转 map）、编译幂等、source 错误时不写任何文件；character 缺审定档案字段时 warn 列出缺失清单；补齐字段的 kalan 副本 compile 产物 actorProfiles 与 M3 审定快照语义一致。
+- `compile` 对 kalan-test-fixture 编译成功、场景快照结构（sceneId 派生/pending provenance/populationTemplates 转 map）、编译幂等、source 错误时不写任何文件；rule-data 的 `data` 参数表随 `rules` 一同投影（无 `data` 行为不变，`data` 非对象 fail-closed）；character 缺审定档案字段时 warn 列出缺失清单；已含审定档案字段的 source compile 产物 actorProfiles 与审定快照语义一致。
 - `promote` 默认保护已有审定快照、`--force` 覆盖、信封 contentHash 与重算一致、`--scene` 过滤。
 - `validate reviewed` 反例矩阵：contentHash 不匹配、reviewStatus 非 approved、provenance 缺失、sceneId 派生不一致、重复 sceneId、缺 snapshot、actorProfiles 越界。
 - `candidates adopt` 成功路径（写入/归档/复验）、无 evidence 拒绝、目录外拒绝、target 逃逸拒绝、校验失败回滚。

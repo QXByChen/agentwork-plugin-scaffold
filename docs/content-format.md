@@ -212,7 +212,11 @@ rules:
     constraints:
       - field: rarity
         allowed: [common, uncommon, rare]
+data:
+  difficulty: { routine: 30, professional: 50, hard: 70 }
 ```
+
+> `rules` 承载 guard/constraint 规则；`data` 为**可选**顶层键，承载非 guard 的数值参数表（难度表、公式参数、旅行表、卡牌类型负载表等），供规则插件直接消费。没有 `data` 的 rule-data 保持原语义（编译产物不出现 `data` 键）；`data` 存在时必须是对象（不得为标量或数组），内部结构由各规则插件与内容包约定，但必须是确定性 YAML（无脚本、无绝对路径）。compile 对 rule-data 的投影包含 front-matter 字段 + `rules` + `data`（存在时）。
 
 **style-profile**（纯 YAML）
 ```yaml
@@ -234,7 +238,7 @@ examples: []
 ## 四、编译与审阅规则
 
 1. `source/` 只允许上述格式；编译脚本逐文件校验 front-matter 与 YAML schema。
-2. `compiled/` 由 source 生成：scene → SceneSnapshot JSON（含 `actorProfiles`，M4-B2 起）；character → ActorTemplate JSON；rule-data → 规则数据 JSON；style-profile → 文风 JSON。编译是**确定性投影**：相同 source 永远得到字节一致的 compiled。`actorProfiles` 生成规则：对 scene `fixedNpcRefs` 中每个 `npcRef`，按 `actorRef` 找到 `source/characters/` 对应文档，生成 `ActorCognitionProfile`（`identity` / `cognition{knowledge, goals, relationships, privateState, publicState, secrets}`）；`identity` / `goals` / `privateState` / `secrets` 任一缺失时不生成该 profile，编译报告列出缺失字段清单（由内容作者补充后重新编译，**禁止用正文文本猜测填充**）；`npcRef` 无对应 character 文档时不生成并警告。
+2. `compiled/` 由 source 生成：scene → SceneSnapshot JSON（含 `actorProfiles`，M4-B2 起）；character → ActorTemplate JSON；rule-data → 规则数据 JSON（front-matter 字段 + `rules` + `data` 参数表，`data` 存在时原样投影，缺失时行为不变）；style-profile → 文风 JSON。编译是**确定性投影**：相同 source 永远得到字节一致的 compiled。`actorProfiles` 生成规则：对 scene `fixedNpcRefs` 中每个 `npcRef`，按 `actorRef` 找到 `source/characters/` 对应文档，生成 `ActorCognitionProfile`（`identity` / `cognition{knowledge, goals, relationships, privateState, publicState, secrets}`）；`identity` / `goals` / `privateState` / `secrets` 任一缺失时不生成该 profile，编译报告列出缺失字段清单（由内容作者补充后重新编译，**禁止用正文文本猜测填充**）；`npcRef` 无对应 character 文档时不生成并警告。
 3. `reviewed/` 由 compiled 经人工审阅后生成；运行时只读这里。**快照文件采用信封结构**：外层 `schemaVersion: "1"` + `snapshot`（完整 SceneSnapshot/ActorTemplate 等对象）+ `contentHash`（对 `snapshot` 对象计算，算法与 worldforge `toSceneSnapshotRef` 一致）。`contentHash` 不得放在 `snapshot` 对象内部。**SceneSnapshot 的 `sceneId` 是稳定 id**：M2 单场景内容包下由 `deriveSceneId(namespace, sceneVersion)` 派生（`scene_` + 前 32 位 sha256 十六进制）；source 文档中的可读 `sceneId`/`id` 用于内容管理与内部引用，编译时映射为稳定 `sceneId`。
 4. 提交策略：`source/`、`reviewed/`、`candidates/` 提交；`compiled/` 不提交，可随时由 source 重建。
 5. 回写：游戏导出只写 `candidates/<yyyy-mm-dd>/`；人工 adopt/edit/reject 后更新 source，重新编译出新 reviewed 版本。

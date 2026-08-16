@@ -11,7 +11,7 @@ function errorsOf(packDir: string): ValidationIssue[] {
 
 /** 拷贝一份 kalan fixture 到临时目录 */
 function copyKalan(): string {
-  const packDir = join(makeTempDir(), 'kalan')
+  const packDir = join(makeTempDir(), 'kalan-test-fixture')
   copyTree(fixtureKalanPath(), packDir)
   return packDir
 }
@@ -44,7 +44,7 @@ describe('validate pack — kalan fixture 通过', () => {
   it('kalan 无错误', () => {
     const kalan = fixtureKalanPath()
     if (!existsSync(kalan)) {
-      throw new Error(`找不到 kalan fixture：${kalan}（可用环境变量 KALAN_PACK_PATH 指定）`)
+      throw new Error(`找不到 kalan-test-fixture：${kalan}（可用环境变量 KALAN_PACK_PATH 指定）`)
     }
     const report = validatePack(kalan)
     expect(report.sourceFileCount).toBeGreaterThanOrEqual(5)
@@ -111,7 +111,7 @@ describe('validate pack — 故意错误必须失败', () => {
 
   it('pack.yaml namespace 与目录名不一致', () => {
     const pack = copyKalan()
-    mutateFile(pack, 'pack.yaml', (c) => c.replace('namespace: kalan', 'namespace: other'))
+    mutateFile(pack, 'pack.yaml', (c) => c.replace('namespace: kalan-test-fixture', 'namespace: other'))
     const errs = errorsOf(pack)
     expect(errs.some((e) => e.message.includes('namespace') && e.message.includes('不一致'))).toBe(true)
   })
